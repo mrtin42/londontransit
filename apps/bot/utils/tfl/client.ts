@@ -36,10 +36,25 @@ function toTflError(error: unknown, url: string, timeout: number): TflError {
   const timedOut = axios.isCancel(error); // axios calls this 'canceled', which isn't very helpful
   const reason = timedOut ? `no response within ${timeout / 1000}s` : error instanceof Error ? error.message : String(error);
   const message = `${url} failed: ${status ? `HTTP ${status}` : reason}`;
+  if (isInvalidKey(error)) {
+    return new TflError(
+      `${url} failed: TfL rejected TFL_APP_KEY as invalid (it was probably regenerated or revoked). Put the current key in .env and restart.`,
+      "LondonTransit can't reach TfL right now. This has been reported, please try again later.",
+      status,
+    );
+  }
   if (status === 404 || status === 400) return new TflError(message, "TfL couldn't find what you asked for. Please check it and try again.", status);
   if (status === 429) return new TflError(message, 'LondonTransit is making too many requests to TfL. Please try again in a minute.', status);
   if (!status) return new TflError(message, 'TfL took too long to respond. Please try again in a moment.');
   return new TflError(message, 'TfL is having technical problems. Please try again later.', status);
+}
+
+// TfL answers a bad app_key with HTTP 429 and the body "Invalid app_key is provided.", which looks just like rate limiting
+function isInvalidKey(error: unknown): boolean {
+  if (!axios.isAxiosError(error) || error.response?.status !== 429) return false;
+  const data = error.response.data;
+  const body = typeof data === 'string' ? data : JSON.stringify(data ?? '');
+  return /invalid app_key/i.test(body);
 }
 
 function shouldRetry(error: unknown): boolean {
