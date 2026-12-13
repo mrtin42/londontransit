@@ -1,0 +1,44 @@
+---
+title: 'Arrivals'
+description: 'Get live arrivals for a station or bus stop'
+icon: 'square-slash'
+---
+
+import Snippet from '/snippets/seperateSames.mdx'
+
+```
+/arrivals rail <station>
+/arrivals bus <stop>
+```
+
+## Rail
+`/arrivals rail` shows the next trains at a station, grouped by line and direction. Each train includes its destination, the time until it arrives, and its platform where TfL provides one.
+
+Use the menus underneath to narrow it down:
+- **Line** shows a single line, such as the Victoria line.
+- **Direction** shows a single direction, such as Southbound. You can combine it with a line.
+
+Choosing fewer directions shows more trains for each. Use the **Refresh** button to update the times without losing your choices.
+
+<Note>
+  TfL doesn't provide compass directions for the Elizabeth line, DLR or London Overground, so these are grouped by platform or destination instead. Trains that end their journey at the station are listed as **Terminating here**.
+</Note>
+
+<Snippet />
+
+<ParamField path="station" type="string" required>
+  The name of the station you want to check, such as "Baker Street", "Oxford Circus", or "Waterloo". You must pick one of the suggestions.
+</ParamField>
+
+## Bus
+`/arrivals bus` shows the next 8 buses at a bus stop, with each bus's route, destination and time until arrival. Use the **Refresh** button to update it.
+
+If you choose a place with more than one bus stop, LondonTransit will ask which one you want.
+
+<ParamField path="stop" type="string" required>
+  The name of the stop, or the 5-digit code shown on it (such as "51664").
+</ParamField>
+
+<Note>
+  Stops on opposite sides of the road often share a name. Check where the buses go towards to find the right one.
+</Note>

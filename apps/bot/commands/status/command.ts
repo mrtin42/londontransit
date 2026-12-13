@@ -1,8 +1,9 @@
-import axios from "axios";
-import { EmbedBuilder, Integration, SlashCommandBuilder } from "discord.js";
+import { AutocompleteInteraction, SlashCommandBuilder } from "discord.js";
 import networkStatus from "./network";
-import lineStatus from "./line";
+import lineStatus, { LINE_REFRESH, lineRefresh } from "./line";
 import { genButtonRow } from "./network/utils";
+import { networkStatusButtonHandler } from "./network/buttons";
+import { suggestLines, toLineId } from "@/utils/autocomplete/lines";
 
 const data = new SlashCommandBuilder()
   .setName('status')
@@ -18,6 +19,7 @@ const data = new SlashCommandBuilder()
       option.setName('line')
         .setDescription('The line to get the status for')
         .setRequired(true)
+        .setMaxLength(100)
         .setAutocomplete(true)
     )
   )
@@ -28,8 +30,6 @@ const data = new SlashCommandBuilder()
 
 const execute = async (interaction: any) => {
   const subcommand = interaction.options.getSubcommand();
-  let url = '';
-  let title = '';
 
   if (subcommand === 'network') {
     await interaction.deferReply();
@@ -43,7 +43,7 @@ const execute = async (interaction: any) => {
       await interaction.reply({ content: 'Please specify a line.', ephemeral: true });
       return;
     }
-    await lineStatus(interaction, line);
+    await lineStatus(interaction, toLineId(line));
     return;
   } else {
     await interaction.reply({ content: 'Invalid subcommand. This should never happen, please contact developer.', ephemeral: true });
@@ -51,4 +51,14 @@ const execute = async (interaction: any) => {
   }
 }
 
-export { data, execute };
+const autocomplete = async (interaction: AutocompleteInteraction) => {
+  await interaction.respond(suggestLines(interaction.options.getFocused()));
+};
+
+const component = async (interaction: any) => {
+  if (interaction.customId.startsWith(LINE_REFRESH)) return lineRefresh(interaction);
+  return networkStatusButtonHandler(interaction);
+};
+const componentPrefix = 'status-';
+
+export { data, execute, autocomplete, component, componentPrefix };

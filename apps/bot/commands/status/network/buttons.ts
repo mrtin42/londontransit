@@ -1,5 +1,3 @@
-import { EmbedBuilder } from 'discord.js';
-import axios from "axios";
 import { genButtonRow } from "./utils";
 import { getOtherEmbed, getOvergroundEmbed, getTubeEmbed } from ".";
 

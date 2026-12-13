@@ -1,10 +1,8 @@
-import { SlashCommandBuilder, EmbedBuilder, CommandInteraction, ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SectionBuilder, ButtonBuilder, ButtonStyle, MessageFlags, AutocompleteInteraction } from 'discord.js';
-import axios from 'axios';
+import { SlashCommandBuilder, ChatInputCommandInteraction, ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SectionBuilder, ButtonBuilder, ButtonStyle, MessageFlags, AutocompleteInteraction } from 'discord.js';
+import { isNotFound, tflGet } from '@/utils/tfl/client';
+import { shortenLink } from '@/utils/links';
 import chalk from 'chalk';
 import { isAutocompleteChoice, station } from "@/utils/autocomplete";
-import { Section } from '@react-email/components';
-import { dub } from '@/index';
-import { LinkSchema } from 'dub/dist/commonjs/models/components';
 import { transportModeEmojis } from '@/utils/constants/emoji';
 
 type RelevantInfoObject = {
@@ -27,15 +25,14 @@ type RelevantInfoError = {
   error: string;
 }
 
-function dateCheck(date: string | null): string | false {
-  if (!date) return false; // no date provided, so we will use the current date
-  const dateRegex = /^\d{4}-\d{2}-\d{2}$/; // YYYY-MM-DD format
-  if (dateRegex.test(date)) {
-    return new Date(date).toISOString(); // valid date format, return ISO string
-  } else {
-    console.warn(chalk.yellow('Invalid date format provided, resetting to null.'));
-    return false; // invalid date format, reset to null
+// dates as YYYYMMDD. returns false if the date is invalid
+function dateCheck(date: string): string | false {
+  const parsed = new Date(`${date}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(parsed.getTime()) || !parsed.toISOString().startsWith(date)) {
+    console.warn(chalk.yellow('Invalid date provided, the current date will be used.'));
+    return false;
   }
+  return date.replace(/-/g, '');
 }
 
 function assembleJourneySteps(embed: ContainerBuilder, info: RelevantInfoObject): ContainerBuilder {
@@ -81,7 +78,7 @@ async function relevantInfo(journey: any): Promise<RelevantInfoObject | Relevant
       console.warn(chalk.yellow('No total fare cost found for the journey.'));
       return 'Variable: visit website for details';
     }
-    return `£${(journey.fare.totalCost / 100).toFixed(2)} (${journey.fare.fares[0].chargeLevel || 'anytime'})`;
+    return `£${(journey.fare.totalCost / 100).toFixed(2)} (${journey.fare.fares?.[0]?.chargeLevel || 'anytime'})`;
   })();
   /**
    * example link
@@ -89,30 +86,23 @@ async function relevantInfo(journey: any): Promise<RelevantInfoObject | Relevant
    */
 
   const duration = journey.duration || 0; // default to 0 if duration is not provided - will be displayed as 'Unknown Duration' in the embed
+  // without an ID, the website searches for the name instead
+  const fromId = journey.legs[0].departurePoint.icsCode;
+  const toId = journey.legs[journey.legs.length - 1].arrivalPoint.icsCode;
   const fullLink = new URL(`https://tfl.gov.uk/plan-a-journey/results/`);
   fullLink.searchParams.append('InputFrom', from);
-  fullLink.searchParams.append('FromId', journey.legs[0].departurePoint.icsId);
+  if (fromId) fullLink.searchParams.append('FromId', fromId);
   fullLink.searchParams.append('InputTo', to);
-  fullLink.searchParams.append('ToId', journey.legs[journey.legs.length - 1].arrivalPoint.icsId);
-  let link: string;
-  if (process.env.NODE_ENV === 'development') {
-    console.warn(chalk.yellow('Development mode: not shortening the link to avoid hitting plan link limit.'));
-    link = fullLink.toString(); // in development mode, we will not shorten the link to avoid hitting the plan link limit
-  } else {
-    link = (await dub.links.create({
-      url: fullLink.toString(),
-      prefix: '/j/',
-      domain: 'ldnts.it'
-    })).shortLink || fullLink.toString(); // fallback to the original link if there's an error creating the short link
-  }
+  if (toId) fullLink.searchParams.append('ToId', toId);
+  const link = await shortenLink(fullLink.toString());
   const legs = journey.legs.map((leg: any) => {
     const route = (() => {
       if (leg.mode.id === 'bus') {
-        return leg.instruction.detailed || 'Unknown Route';
+        return leg.instruction?.detailed || 'Unknown Route';
       } else if (leg.mode.id === 'walking') {
         return 'Walking';
       } else if (leg.mode.id === 'tube' || leg.mode.id === 'dlr' || leg.mode.id === 'overground' || leg.mode.id === 'national-rail' || leg.mode.id === 'elizabeth-line' || leg.mode.id === 'tram') {
-        return leg.routeOptions[0]?.name || 'Unknown Route';
+        return leg.routeOptions?.[0]?.name || 'Unknown Route';
       }
     })();
     const mode = leg.mode.id || 'Unknown Mode';
@@ -150,7 +140,7 @@ const data = new SlashCommandBuilder()
       .setDescription('Date of the journey (YYYY-MM-DD) (optional, defaults to now)')
       .setRequired(false));
 
-async function execute(interaction: CommandInteraction) {
+async function execute(interaction: ChatInputCommandInteraction) {
   console.log(chalk.blue('Executing command:') + chalk.green(` ${interaction.commandName}`));
   await interaction.deferReply();
 
@@ -161,33 +151,24 @@ async function execute(interaction: CommandInteraction) {
   }
   const f = from.split(':')[1];
   const t = to.split(':')[1];
-  // let date = interaction.options.get('date')?.value as string | null;
-  let invalidDate = false;
-  // const dateRegex = /^\d{4}-\d{2}-\d{2}$/; // YYYY-MM-DD format
-  // if (date && !dateRegex.test(date)) {
-  //   date = null; // reset date to null; conditional code will see false and use current date instead
-  //   invalidDate = true;
-  // }
-  // const formattedDate = date ? new Date(date).toISOString() : new Date().toISOString();
-  const date = interaction.options.get('date')?.value as string | null;
-  const formattedDate = dateCheck(date);
-  if (formattedDate === false) {
-    console.warn(chalk.yellow('Invalid date format provided, resetting to null.'));
-    invalidDate = true; // set invalidDate to true so we can inform the user later
-  }
+  const date = interaction.options.getString('date');
+  const formattedDate = date ? dateCheck(date) : false;
+  const invalidDate = date !== null && formattedDate === false; // so we can inform the user later
 
   try {
-    const response = await axios.get(`https://api.tfl.gov.uk/Journey/JourneyResults/${f}/to/${t}?app_key=${process.env.TFL_APP_KEY}${date ? `&date=${formattedDate}` : ''}`);
-    if (!response.data || !response.data.journeys || response.data.journeys.length === 0) {
+    const response = await tflGet(['Journey', 'JourneyResults', f, 'to', t], {
+      params: { date: formattedDate || undefined },
+    });
+    if (!response?.journeys?.length) {
       console.warn(chalk.yellow('No journeys found for the specified route and date.'));
       return interaction.editReply({ content: 'No journeys found for the specified route and date.' });
     }
-    const journey = response.data.journeys[0]; /* who needs multiple journeys? you dont bring pieces of yourself at different times */
+    const journey = response.journeys[0]; /* who needs multiple journeys? you dont bring pieces of yourself at different times */
     if (!journey) {
       return interaction.editReply({ content: 'No journey found for the specified route and date.' });
     };
-    // const fromName: string = response.data.journeyVector.from;
-    // const toName: string = response.data.journeyVector.to;
+    // const fromName: string = response.journeyVector.from;
+    // const toName: string = response.journeyVector.to;
     // this would have returned the strings given to the API - since we are using NAPTAN IDs, we should determine the names from the departure point of the first leg of the journey and the arrival point of the last leg of the journey
     const info = await relevantInfo(journey);
     if ('error' in info) {
@@ -210,13 +191,13 @@ async function execute(interaction: CommandInteraction) {
     if (invalidDate) {
       embed.addSeparatorComponents(new SeparatorBuilder()).addTextDisplayComponents(new TextDisplayBuilder().setContent('**Note:** The date you provided was invalid, so the current date was used instead.'));
     }
-    interaction.editReply({ flags: MessageFlags.IsComponentsV2, components: [embed] });
+    await interaction.editReply({ flags: MessageFlags.IsComponentsV2, components: [embed] });
     console.log(chalk.green('Journey data sent successfully.'));
     return;
 
   } catch (error) {
-    console.error(chalk.red('Error fetching journey data:'), error);
-    return interaction.editReply({ content: 'An error occurred while fetching the journey data. Please try again later.' });
+    if (!isNotFound(error)) throw error; // handled and reported centrally
+    return interaction.editReply({ content: 'No journeys found for the specified route and date.' });
   }
 }
 

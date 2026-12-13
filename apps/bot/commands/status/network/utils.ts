@@ -59,11 +59,13 @@ export const emoji = (status: number) => {
         break;
       case 13:
         emoji = '♿'; // No Step-Free Access
+        break;
       case 14:
         emoji = '🔀'; // Change of Frequency
         break;
       case 15:
         emoji = '⤵️'; // Diverted
+        break;
       default:
         emoji = ''; // Unknown status
     }

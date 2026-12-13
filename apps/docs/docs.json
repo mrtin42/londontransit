@@ -26,7 +26,7 @@
               "commands/commands-introduction",
               "commands/network-status",
               "commands/line-status",
-              "commands/next-arrivals",
+              "commands/arrivals",
               "commands/journey",
               "commands/locate-bus",
               "commands/cycle-dock"
@@ -42,6 +42,12 @@
       }
     ]
   },
+  "redirects": [
+    {
+      "source": "/commands/next-arrivals",
+      "destination": "/commands/arrivals"
+    }
+  ],
   "logo": {
     "dark": "/brand/lt.svg",
     "light": "/brand/lt.svg",

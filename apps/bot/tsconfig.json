@@ -1,14 +1,13 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
-      "target": "es5",
+      "target": "es2022",
       "module": "commonjs",
       "allowJs": true,
       "strict": true,
       "esModuleInterop": true,
       "skipLibCheck": true,
       "forceConsistentCasingInFileNames": true,
-      "downlevelIteration": true,
       "paths": {
           "@/*": ["apps/bot/*"],
       },

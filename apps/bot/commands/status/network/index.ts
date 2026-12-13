@@ -1,9 +1,7 @@
-import axios from "axios";
 import { EmbedBuilder } from "discord.js";
 import { emoji } from "./utils";
-
-const baseUrl = 'https://api.tfl.gov.uk/';
-const baseStatusUrl = `${baseUrl}Line/Mode/`;
+import { tflGet } from "@/utils/tfl/client";
+import { reportError } from "@/utils/errors/report";
 
 export default async function networkStatus(interaction: any) {
   // tube and overground lines shown in panels chosen via buttons.
@@ -15,18 +13,17 @@ export default async function networkStatus(interaction: any) {
 }
 
 export const getTubeEmbed = async () => {
-  const url = `${baseStatusUrl}tube/Status?app_key=${process.env.TFL_APP_KEY}`;
   let res;
   try {
-    res = await axios.get(url);
+    res = await tflGet(['Line', 'Mode', 'tube', 'Status']);
   } catch (error) {
-    console.error(error);
+    void reportError(error, 'Error fetching network status');
     return new EmbedBuilder()
       .setTitle('Error')
       .setDescription('There was a network error while fetching the tube status. Please try again later.')
       .setColor(0xff0000);
   }
-  const lines = res.data;
+  const lines = res;
   const embed = new EmbedBuilder()
     .setTitle('TfL Network Status - Underground')
     .setColor(0x1a53ff)
@@ -34,7 +31,7 @@ export const getTubeEmbed = async () => {
     .setTimestamp();
   lines.forEach((line: any) => {
     const name = line.name;
-    const status = line.lineStatuses[0].statusSeverityDescription;
+    const status = line.lineStatuses?.[0]?.statusSeverityDescription;
     if (!name || !status) return;
     let e = emoji(line.lineStatuses[0].statusSeverity);
     embed.addFields({ name: `${e} ${name}`, value: status, inline: true });
@@ -43,18 +40,17 @@ export const getTubeEmbed = async () => {
 }
 
 export const getOvergroundEmbed = async () => {
-  const url = `${baseStatusUrl}overground/Status?app_key=${process.env.TFL_APP_KEY}`;
   let res;
   try {
-    res = await axios.get(url);
+    res = await tflGet(['Line', 'Mode', 'overground', 'Status']);
   } catch (error) {
-    console.error(error);
+    void reportError(error, 'Error fetching network status');
     return new EmbedBuilder()
       .setTitle('Error')
       .setDescription('There was a network error while fetching the overground status. Please try again later.')
       .setColor(0xff0000);
   }
-  const lines = res.data;
+  const lines = res;
   const embed = new EmbedBuilder()
     .setTitle('TfL Network Status - Overground')
     .setColor(0x1a53ff)
@@ -62,7 +58,7 @@ export const getOvergroundEmbed = async () => {
     .setTimestamp();
   lines.forEach((line: any) => {
     const name = line.name;
-    const status = line.lineStatuses[0].statusSeverityDescription;
+    const status = line.lineStatuses?.[0]?.statusSeverityDescription;
     if (!name || !status) return;
     let e = emoji(line.lineStatuses[0].statusSeverity);
     embed.addFields({ name: `${e} ${name}`, value: status, inline: true });
@@ -77,21 +73,20 @@ export const getOtherEmbed = async () => {
     .setColor(0x1a53ff)
     .setFooter({ text: 'Powered by Transport for London'})
     .setTimestamp();
-  const url = `${baseStatusUrl}${modes.join(',')}/Status?app_key=${process.env.TFL_APP_KEY}`;
   let res;
   try {
-    res = await axios.get(url);
+    res = await tflGet(['Line', 'Mode', modes.join(','), 'Status']);
   } catch (error) {
-    console.error(error);
+    void reportError(error, 'Error fetching network status');
     return new EmbedBuilder()
       .setTitle('Error')
       .setDescription('There was a network error while fetching the other modes status. Please try again later.')
       .setColor(0xff0000);
   }
-  const lines = res.data;
+  const lines = res;
   lines.forEach((line: any) => {
     const name = line.name;
-    const status = line.lineStatuses[0].statusSeverityDescription;
+    const status = line.lineStatuses?.[0]?.statusSeverityDescription;
     if (!name || !status) return;
     let e = emoji(line.lineStatuses[0].statusSeverity);
     embed.addFields({ name: `${e} ${name}`, value: status, inline: true });
