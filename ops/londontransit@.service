@@ -1,0 +1,31 @@
+# One service per bot: londontransit@staging (the test bot) and londontransit@production.
+# Each runs from its own checkout in /opt/londontransit/<name>, with its own .env in apps/bot.
+[Unit]
+Description=LondonTransit Discord bot (%i)
+Wants=network-online.target
+After=network-online.target
+# don't start until its .env has been copied across
+ConditionPathExists=/opt/londontransit/%i/apps/bot/.env
+# never give up restarting it
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=londontransit
+Group=londontransit
+WorkingDirectory=/opt/londontransit/%i/apps/bot
+# NODE_ENV and UPTIME_PORT for each bot are set in /etc/londontransit/%i.conf
+EnvironmentFile=/etc/londontransit/%i.conf
+ExecStart=/opt/londontransit/%i/node_modules/.bin/tsx index.ts
+Restart=always
+RestartSec=10
+
+# the bot only needs to read its own files and talk to the internet
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/londontransit/%i
+
+[Install]
+WantedBy=multi-user.target
