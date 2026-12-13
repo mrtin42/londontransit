@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Ubuntu } from "next/font/google";
+import { Doto, Geist_Mono, Ubuntu } from "next/font/google";
 import Navbar from "./navbar";
 import { config } from "@fortawesome/fontawesome-svg-core";
 import "@fortawesome/fontawesome-svg-core/styles.css";
@@ -13,9 +13,11 @@ const u = Ubuntu({
   weight: ["300", "400", "500", "700"],
 });
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// the departure board's dots
+const doto = Doto({
+  variable: "--font-doto",
   subsets: ["latin"],
+  axes: ["ROND"],
 });
 
 const geistMono = Geist_Mono({
@@ -50,9 +52,9 @@ export default function RootLayout({
   return (
     <html lang="en" className="bg-background">
       <body
-        className={`${u.className} antialiased bg-background`}
+        className={`${u.variable} ${geistMono.variable} ${doto.variable} font-sans antialiased bg-background text-foreground`}
       >
-        <Navbar />  
+        <Navbar />
         {children}
         <Footer />
       </body>

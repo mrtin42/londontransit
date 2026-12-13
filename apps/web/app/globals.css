@@ -1,39 +1,20 @@
-/* @import "tailwindcss";
-
-:root {
-  --background: #c9e0ff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #060025;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-} */
-
 @import "tailwindcss";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --color-night: #060025; /* the tunnel */
+  --color-navy: #0a1357; /* the logo's plaque */
+  --color-enamel: #f4f6fb; /* station signs */
+  --color-ink: #0b1030;
+  --color-slate: #4a5070;
+  --color-edge: #ffd21f; /* the line you stay behind */
+  --color-violet: #cb6ce6; /* the logo's arrows */
+  --color-teal: #0097b2;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-ubuntu);
   --font-mono: var(--font-geist-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -73,8 +54,8 @@ body {
 
 :root {
   --radius: 0.625rem;
-  --background: #c9e0ff;
-  --foreground: #171717;
+  --background: #060025;
+  --foreground: #f4f6fb;
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
@@ -106,47 +87,121 @@ body {
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #060025;
-    --foreground: #ededed;
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
-  }
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
+  }
+  ::selection {
+    background: var(--color-edge);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-violet);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .button {
+    @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-lg px-5 py-2.5 text-center font-bold transition-[background-color,transform] duration-200 hover:-translate-y-0.5 active:translate-y-0;
+  }
+  .button-primary {
+    @apply bg-edge text-ink hover:bg-[#ffe06a];
+  }
+  .button-outline {
+    @apply border-2 border-current/35 hover:bg-current/10;
+  }
+  .command {
+    @apply inline-block whitespace-nowrap rounded-md bg-navy px-2.5 py-1 font-mono text-sm font-medium text-white;
+  }
+
+  /* the edge of the platform */
+  .platform-edge {
+    height: 2.25rem;
+    background:
+      linear-gradient(#f4f6fb 0 4px, #3b3d45 4px 8px, var(--color-edge) 8px 15px, #3b3d45 15px 18px, transparent 18px),
+      radial-gradient(circle, #f0c98e 0 2.2px, transparent 2.8px) 0 18px / 10px 9px,
+      #c9954f;
+  }
+
+  .led {
+    font-family: var(--font-doto), var(--font-geist-mono), monospace;
+    font-variation-settings: "ROND" 100;
+    font-weight: 900;
+    color: #ffc14d;
+    -webkit-text-stroke: 0.55px currentcolor; /* fattens the dots */
+    text-shadow: 0 0 8px rgb(255 150 20 / 0.6);
+  }
+  .led-panel {
+    background:
+      radial-gradient(circle, rgb(255 190 90 / 0.07) 0 0.8px, transparent 1.1px) 0 0 / 4px 4px,
+      #0c0904;
+  }
+  .led-row {
+    animation: led-on 420ms steps(6) both;
+    animation-delay: calc(var(--row) * 110ms);
+  }
+
+  /* the map's line fills in as you travel down it */
+  .track-progress {
+    transform-origin: top;
+  }
+  .prose-legal {
+    @apply max-w-[70ch] leading-relaxed;
+  }
+  .prose-legal h2 {
+    @apply mt-10 mb-3 text-2xl font-bold text-navy first:mt-0;
+  }
+  .prose-legal p {
+    @apply mb-4;
+  }
+  .prose-legal ul {
+    @apply mb-4 ml-6 list-disc;
+  }
+  .prose-legal a {
+    @apply font-medium text-navy underline underline-offset-4 hover:text-teal;
+  }
+}
+
+@keyframes led-on {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes travel {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .track {
+      view-timeline: --track block;
+    }
+    .track-progress {
+      animation: travel linear both;
+      animation-timeline: --track;
+      animation-range: entry 60% exit 55%;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .led-row {
+    animation: none;
+  }
+  .button:hover {
+    transform: none;
   }
 }

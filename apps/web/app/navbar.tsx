@@ -1,63 +1,45 @@
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBars } from "@fortawesome/free-solid-svg-icons";
-import Image from "next/image";
+import Link from "next/link";
+import { INVITE_URL, NAV_LINKS } from "@/lib/site";
 
 export default function Navbar() {
   return (
-  <> 
-    <nav className="fixed top-0 left-0 z-50 w-max flex rounded-2xl items-center m-4 bg-[#0a1357] text-white group transition-all ease-in-out duration-400 border">
-      <a href="/">
-        <img
-          className="h-10 md:hidden m-0 p-0"
-          src="/brand/lt.svg"
-          alt="LondonTransit Logo"
-        />
-        <img
-          className="hidden md:block h-15 m-0 p-0"
-          src="/brand/lt.svg"
-          alt="LondonTransit Logo"
-        />
-      </a>
-      <div className="max-w-0 space-x-2 md:group-hover:-ml-3 md:group-hover:mr-5 md:group-hover:max-w-[35vw] opacity-0 md:group-hover:opacity-100 transition-all duration-400 text-lg text-gray-200 overflow-hidden md:group-hover:px-2 leading-tight max-h-0 md:group-hover:max-h-[100px] line-clamp-1 hover:line-clamp-2">
-        <a
-          className="text-white hover:text-gray-300 hover:underline"
-          href="/docs"
-        >
-          Documentation
-        </a>
-        <a
-          className="text-white hover:text-gray-300 hover:underline"
-          href="/faq"
-        >
-          FAQ
-        </a>
-        <a
-          className="text-white hover:text-gray-300 hover:underline"
-          href="/support"
-        >
-          Support
-        </a>
-      </div>
-    </nav>
-    <DropdownMenu>
-      <DropdownMenuTrigger className="p-3 transition-colors duration-300 md:hidden fixed top-0 right-0 z-50 flex rounded-2xl items-center justify-center m-4 bg-[#0a1357] text-white group ease-in-out h-10 w-10 border">
-          <FontAwesomeIcon icon={faBars} className="text-white text-xl" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-48 bg-[#0a1357] text-white rounded-lg shadow-lg m-4 scroll-m-1">
-          <ul>
-            <li className="p-2 hover:bg-[#0a1357] hover:text-gray-300">
-              <a href="/docs" className="text-white hover:underline">Documentation</a>
-            </li>
-            <li className="p-2 hover:bg-[#0a1357] hover:text-gray-300">
-              <a href="/faq" className="text-white hover:underline">FAQ</a>
-            </li>
-            <li className="p-2 hover:bg-[#0a1357] hover:text-gray-300">
-              <a href="/support" className="text-white hover:underline">Support</a>
-            </li>
-          </ul>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  </>
+    <header className="fixed inset-x-0 top-0 z-50 p-3 md:p-4">
+      <nav
+        aria-label="Main"
+        className="mx-auto flex max-w-6xl items-center justify-between gap-4 rounded-xl border border-white/15 bg-navy py-1 pr-2 pl-1 text-white shadow-lg shadow-black/25"
+      >
+        <Link href="/" className="shrink-0 rounded-lg">
+          <img className="h-9 md:h-12" src="/brand/lt.svg" alt="LondonTransit home" />
+        </Link>
+        <div className="hidden items-center gap-1 md:flex">
+          {NAV_LINKS.map((link) => (
+            <a key={link.href} href={link.href} className="rounded-lg px-3 py-2 font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white">
+              {link.label}
+            </a>
+          ))}
+          <a href={INVITE_URL} target="_blank" rel="noopener noreferrer" className="ml-2 rounded-lg bg-edge px-4 py-2 font-bold text-ink transition-colors hover:bg-[#ffe06a]">
+            Add to Discord
+          </a>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger aria-label="Open menu" className="flex size-11 items-center justify-center rounded-lg hover:bg-white/10 md:hidden">
+            <FontAwesomeIcon icon={faBars} className="text-xl" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" sideOffset={10} className="w-56 rounded-xl border-white/15 bg-navy p-2 text-white">
+            {NAV_LINKS.map((link) => (
+              <DropdownMenuItem key={link.href} asChild className="rounded-lg px-3 py-3 text-base focus:bg-white/10 focus:text-white">
+                <a href={link.href}>{link.label}</a>
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuItem asChild className="mt-1 justify-center rounded-lg bg-edge px-3 py-3 text-base font-bold text-ink focus:bg-[#ffe06a] focus:text-ink">
+              <a href={INVITE_URL} target="_blank" rel="noopener noreferrer">Add to Discord</a>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </nav>
+    </header>
   );
 }
