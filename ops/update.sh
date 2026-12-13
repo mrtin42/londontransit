@@ -18,6 +18,6 @@ sudo -u londontransit git -C "$dir" reset --quiet --hard "origin/$branch" # .env
 install -m 755 "$dir/ops/update.sh" /usr/local/bin/londontransit-update 2>/dev/null || true
 systemctl restart "londontransit@$name"
 
-echo "$name is now on $(git -C "$dir" log -1 --format='%h %s')"
+echo "$name is now on $(sudo -u londontransit git -C "$dir" log -1 --format='%h %s')"
 sleep 15
 systemctl --no-pager --lines=8 status "londontransit@$name" | tail -n 9
