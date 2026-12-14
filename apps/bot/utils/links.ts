@@ -12,7 +12,7 @@ export async function shortenLink(url: string): Promise<string> {
   }
   if (!process.env.DUB_API_KEY) return url; // shortening is optional
   try {
-    const link = await dub.links.create({ url, prefix: '/j/', domain: 'ldnts.it' });
+    const link = await dub.links.create({ url, prefix: '/j/', domain: 'j.londontransit.org.uk' });
     return link.shortLink || url;
   } catch (error) {
     void reportError(error, 'Failed to shorten a journey link');
